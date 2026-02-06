@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot LGC - Gestión Cultural</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: #f8fafc; }
+        
+        /* Animación de carga */
+        #loading {
+            position: fixed; inset: 0; background: white; z-index: 9999;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.5rem; color: #db2777; transition: opacity 0.5s;
+        }
+        
+        /* Estilos del Chat */
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #be185d, #db2777); /* Tonos rosados/magenta como el logo LGC */
+            color: white;
+            border-radius: 1rem 1rem 0 1rem;
+        }
+        .chat-bubble-bot {
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            border-radius: 1rem 1rem 1rem 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .btn-option {
+            transition: all 0.2s;
+        }
+        .btn-option:active { transform: scale(0.98); }
+        
+        /* Scrollbar personalizado */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div id="loading">Cargando Asistente LGC...</div>
+    
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // --- COMPONENTE: VISUALIZADOR DE LOGO/IMAGEN ---
+        function AvatarView() {
+            return (
+                <div className="h-[300px] w-full bg-white rounded-2xl overflow-hidden shadow-lg mb-6 border border-gray-100 flex items-center justify-center p-6 relative">
+                    {/* Fondo decorativo sutil */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-pink-50 to-white opacity-50"></div>
+                    
+                    {/* Integración de la imagen LGC.png */}
+                    <img 
+                        src="LGC.png" 
+                        alt="Logo Licenciatura en Gestión Cultural" 
+                        className="w-full h-full object-contain relative z-10 hover:scale-105 transition-transform duration-500"
+                        onError={(e) => {
+                            e.target.style.display = 'none';
+                            e.target.parentElement.innerHTML = '<div class="text-center text-pink-700"><div class="text-6xl mb-4">🏛️</div><p class="font-bold text-xl">LGC</p><p>Gestión Cultural</p></div>';
+                        }}
+                    />
+                    
+                    <div className="absolute bottom-3 right-3">
+                         <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full border border-green-200 font-medium flex items-center gap-1">
+                            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                            Online
+                        </span>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- COMPONENTE: CHATBOT ---
+        function Chatbot() {
+            // Máquina de Estados del Chat con Datos de LGC
+            const flow = useMemo(() => ({
+                start: {
+                    msg: "¡Hola! Bienvenido al asistente virtual de la **Licenciatura en Gestión Cultural (LGC)**. \n\nSoy un agente especializado para orientarte sobre el programa, trámites y costos. ¿Qué información necesitas consultar hoy?",
+                    opts: [
+                        { label: "📝 Registro 2026B", next: "registro_26b" },
+                        { label: "🎓 ¿Qué es la LGC?", next: "info_general" },
+                        { label: "💰 Costos y Aranceles", next: "costs" },
+                        { label: "🎯 Perfil de Ingreso/Egreso", next: "profiles" },
+                        { label: "📧 Contacto Directo", next: "contact" },
+                        { label: "🏠 Volver al Panel Principal", action: "go_home" } // AGREGADO: Opción en chat
+                    ]
+                },
+                registro_26b: {
+                    msg: "Enlace de registro a la LGC - 2026B, sigue la ruta:\n\n**VIRTUAL > CUGDL > LICENCIATURA EN GESTIÓN CULTURAL**\n\n🔗 [Ir al Registro](https://tramitepi.escolar.udg.mx/RegistroPI/)",
+                    opts: [
+                        { label: "Ir al sitio de registro", action: "link_registro" },
+                        { label: "↩️ Volver al inicio", next: "start" }
+                    ]
+                },
+                info_general: {
+                    msg: "La **Licenciatura en Gestión Cultural** forma agentes especializados en el diseño, desarrollo y evaluación de la acción cultural.\n\n✅ **Modalidad:** Virtual.\n✅ **Duración:** Ruta de formación a 4 años.\n✅ **Reconocimiento:** Acreditada nacional e internacionalmente.\n\n¿Te gustaría ver el plan de estudios?",
+                    opts: [
+                        { label: "📄 Ver Plan de Estudios (PDF)", action: "link_plan" },
+                        { label: "📂 Descargar Folleto", action: "link_folleto" },
+                        { label: "🎯 Ver Perfil de Egreso", next: "profiles" },
+                        { label: "↩️ Volver al inicio", next: "start" }
+                    ]
+                },
+                costs: {
+                    msg: "Los costos autorizados para el año 2026 son los siguientes:\n\n🔹 **Proceso de Selección:** $2,961.00 (dividido en dos órdenes: $461.00 + $2,500.00).\n🔹 **Costo por Semestre:** $3,320.00 pesos.\n🔹 **Extranjeros (2026):** $23,839.00.\n\n*Nota: La UMA equivale a $3,300.53 mensuales.*",
+                    opts: [
+                        { label: "↩️ Volver al menú", next: "start" }
+                    ]
+                },
+                profiles: {
+                    msg: "**Perfil del Estudiante LGC:**\n\n🟢 **Ingreso:** Interés por la cultura, trabajo en equipo, habilidades lectoras y manejo de tecnología.\n\n🏁 **Egreso:** Competencias en diseño de proyectos, gestión de recursos, evaluación cultural y difusión.",
+                    opts: [
+                        { label: "Ver Plan de Estudios", action: "link_plan" },
+                        { label: "Ver Costos", next: "costs" },
+                        { label: "↩️ Volver", next: "start" }
+                    ]
+                },
+                contact: {
+                    msg: "Estamos a tus órdenes en el siguiente medio oficial:\n\n📬 **Coordinación LGC:** lgc@cugdl.udg.mx",
+                    opts: [
+                        { label: "🌐 Ir al Sitio Web Oficial", action: "link_web" },
+                        { label: "↩️ Reiniciar Chat", next: "start" }
+                    ]
+                }
+            }), []);
+
+            const [messages, setMessages] = useState([{ id: 0, text: flow.start.msg, sender: 'bot' }]);
+            const [currentStep, setCurrentStep] = useState('start');
+            const [typing, setTyping] = useState(false);
+            const scrollRef = useRef(null);
+
+            useEffect(() => scrollRef.current?.scrollIntoView({ behavior: 'smooth' }), [messages, typing]);
+
+            const handleOption = (opt) => {
+                // AGREGADO: Lógica de redirección al index
+                if (opt.action === 'go_home') {
+                    window.location.href = '../index.html';
+                    return;
+                }
+
+                // 1. Registrar respuesta usuario
+                setMessages(prev => [...prev, { id: Date.now(), text: opt.label, sender: 'user' }]);
+                
+                // 2. Acciones externas (Links)
+                if (opt.action === 'link_plan') {
+                    window.open('https://cugdl.udg.mx/sites/default/files/adjuntos/rf-lgc-180614.pdf', '_blank');
+                    return;
+                }
+                if (opt.action === 'link_web') {
+                    window.open('https://cugdl.udg.mx/oferta-academica/lgc', '_blank');
+                    return;
+                }
+                if (opt.action === 'link_folleto') {
+                    window.open('Folleto_LGC_CUGDL.pdf', '_blank');
+                    return;
+                }
+                if (opt.action === 'link_registro') {
+                    window.open('https://tramitepi.escolar.udg.mx/RegistroPI/', '_blank');
+                    return;
+                }
+
+                // 3. Respuesta del Bot
+                setTyping(true);
+                setTimeout(() => {
+                    const stepData = flow[opt.next];
+                    if (stepData) {
+                        setMessages(prev => [...prev, { id: Date.now()+1, text: stepData.msg, sender: 'bot' }]);
+                        setCurrentStep(opt.next);
+                    }
+                    setTyping(false);
+                }, 600);
+            };
+
+            // Formateador de texto simple
+            const formatText = (text) => {
+                const parts = text.split(/(\[.*?\]\(.*?\))/g);
+                return parts.map((part, i) => {
+                    const match = part.match(/\[(.*?)\]\((.*?)\)/);
+                    if (match) {
+                        return <a key={i} href={match[2]} target="_blank" className="text-pink-600 underline hover:text-pink-800 font-medium">{match[1]} ↗</a>;
+                    }
+                    return <span key={i} dangerouslySetInnerHTML={{ __html: part.replace(/\n/g, '<br/>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />;
+                });
+            };
+
+            const currentOptions = flow[currentStep]?.opts || [];
+
+            return (
+                <div className="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 h-[600px] flex flex-col">
+                    {/* Header Chat */}
+                    <div className="bg-white p-4 border-b border-gray-100 flex items-center justify-between shadow-sm z-10">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center text-xl text-pink-600 font-bold">
+                                LGC
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-gray-800">Asistente LGC</h3>
+                                <p className="text-xs text-gray-500">Gestión Cultural UDG</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Área de Mensajes */}
+                    <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
+                        {messages.map((m) => (
+                            <div key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                <div className={`max-w-[85%] p-3 text-sm shadow-sm leading-relaxed ${m.sender === 'user' ? 'chat-bubble-user' : 'chat-bubble-bot'}`}>
+                                    {formatText(m.text)}
+                                </div>
+                            </div>
+                        ))}
+                        {typing && (
+                            <div className="flex justify-start">
+                                <div className="chat-bubble-bot p-3 flex gap-1 items-center">
+                                    <span className="text-xs text-gray-400 mr-2">Escribiendo</span>
+                                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
+                                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></span>
+                                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.4s'}}></span>
+                                </div>
+                            </div>
+                        )}
+                        <div ref={scrollRef} />
+                    </div>
+
+                    {/* Área de Opciones */}
+                    <div className="p-4 bg-white border-t border-gray-100">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {!typing && currentOptions.map((opt, idx) => (
+                                <button 
+                                    key={idx} 
+                                    onClick={() => handleOption(opt)}
+                                    className={`btn-option p-3 rounded-xl text-sm font-semibold text-left border 
+                                    ${opt.label.includes('Volver') || opt.label.includes('Reiniciar') 
+                                        ? 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' 
+                                        : 'bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100 hover:shadow-sm'
+                                    }`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+    // --- APP PRINCIPAL ---
+    function App() {
+        return (
+            <div className="min-h-screen container mx-auto px-4 py-8 max-w-6xl">
+                {/* ENCABEZADO */}
+                <header className="mb-8 flex flex-col sm:flex-row justify-between items-center border-b border-gray-200 pb-4">
+                    <h1 className="text-3xl font-bold text-gray-800 tracking-tight">
+                        <span className="text-pink-600">LGC</span> Modalidad Virtual
+                    </h1>
+                    
+                    <img 
+                        src="CUGDL.png" 
+                        alt="Centro Universitario de Guadalajara" 
+                        className="h-12 mt-3 sm:mt-0 object-contain"
+                        onError={(e) => {
+                            e.target.style.display = 'none';
+                            e.target.parentElement.insertAdjacentHTML('beforeend', '<span class="text-sm text-gray-500">Centro Universitario de Guadalajara</span>');
+                        }}
+                    />
+                </header>
+                
+                <div className="grid lg:grid-cols-12 gap-8">
+                    {/* Columna Izquierda: Accesos Rápidos */}
+                    <div className="lg:col-span-4 space-y-6">
+                        <AvatarView />
+                        
+                        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <h3 className="font-bold text-gray-700 mb-4 border-l-4 border-pink-500 pl-3">Accesos Rápidos</h3>
+                            
+                            <div className="space-y-3">
+                                {/* AGREGADO: Botón físico para volver al Panel Principal */}
+                                <a href="../index.html" className="block w-full py-3 px-4 bg-slate-800 text-white rounded-xl hover:bg-slate-900 transition font-bold text-sm flex items-center gap-3 shadow-md mb-4">
+                                    <span>🏠</span> Volver al Panel Principal
+                                </a>
+
+                                <a href="https://tramitepi.escolar.udg.mx/RegistroPI/" target="_blank" className="block w-full py-3 px-4 bg-pink-50 text-pink-800 rounded-xl hover:bg-pink-100 transition font-bold text-sm flex items-center gap-3 border border-pink-100">
+                                    <span>📝</span> Registro 2026B
+                                </a>
+
+                                <a href="https://cugdl.udg.mx/oferta-academica/lgc" target="_blank" className="block w-full py-3 px-4 bg-gray-50 text-gray-700 rounded-xl hover:bg-pink-50 hover:text-pink-700 transition font-medium text-sm flex items-center gap-3 border border-gray-200">
+                                    <span>🌐</span> Página Oficial
+                                </a>
+                                
+                                <a href="https://cugdl.udg.mx/sites/default/files/adjuntos/rf-lgc-180614.pdf" target="_blank" className="block w-full py-3 px-4 bg-gray-50 text-gray-700 rounded-xl hover:bg-pink-50 hover:text-pink-700 transition font-medium text-sm flex items-center gap-3 border border-gray-200">
+                                    <span>📄</span> Plan de Estudios (PDF)
+                                </a>
+                                
+                                <a href="Folleto_LGC_CUGDL.pdf" target="_blank" className="block w-full py-3 px-4 bg-gray-50 text-gray-700 rounded-xl hover:bg-pink-50 hover:text-pink-700 transition font-medium text-sm flex items-center gap-3 border border-gray-200">
+                                    <span>📂</span> Folleto informativo (PDF)
+                                </a>
+
+                                <a href="mailto:lgc@cugdl.udg.mx" className="block w-full py-3 px-4 bg-pink-600 text-white rounded-xl hover:bg-pink-700 transition font-medium text-sm flex items-center gap-3 shadow-md shadow-pink-200">
+                                    <span>✉️</span> Enviar Correo
+                                </a>
+                            </div>
+                            
+                            <div className="mt-6 pt-4 border-t border-gray-100 text-xs text-gray-400">
+                                <p>Actualizado Febrero 2026</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {/* Columna Derecha: Chatbot */}
+                    <div className="lg:col-span-8">
+                        <Chatbot />
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+        // Renderizado
+        const rootElement = document.getElementById('root');
+        const root = ReactDOM.createRoot(rootElement);
+        root.render(<App />);
+
+        // Ocultar pantalla de carga
+        setTimeout(() => {
+            const loader = document.getElementById('loading');
+            if(loader) {
+                loader.style.opacity = '0';
+                setTimeout(() => loader.remove(), 500);
+            }
+        }, 800);
+    </script>
+</body>
+</html>

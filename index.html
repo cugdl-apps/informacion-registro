@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Información Licenciaturas CUGDL</title>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- RESET & BASE STYLES --- */
+        :root {
+            --primary-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            --card-bg: rgba(255, 255, 255, 0.07);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --card-hover-bg: rgba(255, 255, 255, 0.15);
+            --text-color: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-glow: 0 0 20px rgba(129, 140, 248, 0.3);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--primary-gradient);
+            background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- LAYOUT --- */
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-bottom: 50px;
+        }
+
+        /* --- HEADER --- */
+        .header-container {
+            width: 100%;
+            margin-bottom: 2rem;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: #000;
+        }
+
+        .header-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            max-height: 300px;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        /* --- SECTION TITLES --- */
+        .section-separator {
+            text-align: center;
+            padding: 2rem 1rem;
+            margin-top: 1rem;
+            position: relative;
+        }
+
+        .section-separator h2 {
+            font-size: 2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #fff, #a5b4fc);
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 10px rgba(165, 180, 252, 0.2);
+        }
+
+        .section-separator::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background: #6366f1;
+            margin: 10px auto 0;
+            border-radius: 2px;
+        }
+
+        .main-title-bg {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            margin: 2rem 1rem;
+            border: 1px solid var(--card-border);
+        }
+
+        /* --- GRID SYSTEM --- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            padding: 1rem 2rem;
+        }
+
+        /* --- CARDS --- */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .card:hover {
+            transform: translateY(-10px) scale(1.02);
+            background: var(--card-hover-bg);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), var(--accent-glow);
+        }
+
+        .card-image-wrapper {
+            width: 100%;
+            padding: 2rem;
+            background: radial-gradient(circle at center, rgba(255,255,255,0.05) 0%, transparent 70%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-img {
+            max-width: 100%;
+            max-height: 180px;
+            height: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.3));
+            transition: filter 0.3s ease, transform 0.3s ease;
+        }
+
+        .card:hover .card-img {
+            filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5)) brightness(1.1);
+            transform: scale(1.05);
+        }
+
+        .card-footer {
+            width: 100%;
+            padding: 1.5rem 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #e2e8f0;
+            line-height: 1.4;
+            transition: color 0.3s;
+        }
+
+        .card:hover .card-title {
+            color: #fff;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        /* --- RESPONSIVE ADJUSTMENTS --- */
+        @media (max-width: 768px) {
+            .section-separator h2 { font-size: 1.5rem; }
+            .grid-container { padding: 1rem; gap: 1.5rem; }
+            .card-img { max-height: 150px; }
+        }
+
+        footer {
+            text-align: center;
+            padding: 60px 24px 40px;
+            color: var(--text-secondary);
+            font-size: 18px;
+            position: relative;
+        }
+
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--card-border), transparent);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- DATOS ---
+        const dataVirtuales = [
+            { img: 'LAO.png', name: 'Administración de las Organizaciones' },
+            { img: 'LBGC.png', name: 'Bibliotecología y Gestión del Conocimiento' },
+            { img: 'LCDP.png', name: 'Comunicación Digital y Periodismo' },
+            { img: 'LDE.png', name: 'Desarrollo Educativo' },
+            { img: 'LGC.png', name: 'Gestión Cultural' },
+            { img: 'LPD.png', name: 'Periodismo Digital' },
+            { img: 'LSC.png', name: 'Seguridad Ciudadana' },
+        ];
+
+        const dataMixtas = [
+            { img: 'LC.png', name: 'Ciberseguridad' },
+            { img: 'LCD.png', name: 'Creatividad Digital' },
+            { img: 'LIACD.png', name: 'Inteligencia Artificial y Ciencia de los Datos' },
+            { img: 'LIFN.png', name: 'Inteligencia Financiera y de Negocios' },
+            { img: 'LTB.png', name: 'Tecnologías Biomédicas' },
+        ];
+
+        // --- COMPONENTES ---
+
+        // Componente: Tarjeta Individual
+        const DegreeCard = ({ image, name }) => {
+            const handleClick = () => {
+                // Lógica de redirección específica para LGC
+                if (image === 'LGC.png') {
+                    window.location.href = 'LGC/lgc.html';
+                } else {
+                    console.log(`Información de: ${name}`);
+                    // Aquí podrías agregar más rutas si lo necesitas en el futuro
+                }
+            };
+
+            return (
+                <div className="card" onClick={handleClick}>
+                    <div className="card-image-wrapper">
+                        <img 
+                            src={`logos_panel/${image}`} 
+                            alt={name} 
+                            className="card-img"
+                            onError={(e) => {
+                                e.target.onerror = null; 
+                                e.target.style.display='none'; 
+                                e.target.parentNode.innerText = '[ Imagen no encontrada ]';
+                                e.target.parentNode.style.color = '#fff';
+                            }}
+                        />
+                    </div>
+                    <div className="card-footer">
+                        <h3 className="card-title">{name}</h3>
+                    </div>
+                </div>
+            );
+        };
+
+        // Componente: Sección de Grid
+        const SectionGrid = ({ title, items, isMainHeader = false }) => {
+            return (
+                <section>
+                    <div className={`section-separator ${isMainHeader ? 'main-title-bg' : ''}`}>
+                        <h2>{title}</h2>
+                    </div>
+                    <div className="grid-container">
+                        {items.map((item, index) => (
+                            <DegreeCard 
+                                key={index} 
+                                image={item.img} 
+                                name={item.name} 
+                            />
+                        ))}
+                    </div>
+                </section>
+            );
+        };
+
+        // Componente: Aplicación Principal
+        const App = () => {
+            return (
+                <div className="app-container">
+                    <header className="header-container">
+                        <img 
+                            src="logos_panel/cugdl_encabezado.png" 
+                            alt="Encabezado CUGDL" 
+                            className="header-img"
+                            onError={(e) => {
+                                e.target.style.background = '#1e1b4b'; 
+                                e.target.style.padding = '20px';
+                                e.target.style.color = 'white';
+                                e.target.style.textAlign = 'center';
+                            }}
+                        />
+                    </header>
+
+                    <div className="section-separator main-title-bg">
+                        <h2>Consulta la información para tu Registro 2026B</h2>
+                    </div>
+
+                    <SectionGrid 
+                        title="Licenciaturas Virtuales" 
+                        items={dataVirtuales} 
+                    />
+
+                    <SectionGrid 
+                        title="Licenciaturas Mixtas" 
+                        items={dataMixtas} 
+                    />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+
+    <footer>
+        <div className="container">
+            <p>Centro Universitario de Guadalajara</p>
+            <p>Coordinación de Programas Académicos</p>
+        </div>
+    </footer>
+</body>
+</html>
